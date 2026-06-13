@@ -1,0 +1,155 @@
+{
+  "version": "1.0",
+  "templates": [
+    {
+      "id": "switch_green_tariff",
+      "category": "energy",
+      "target_subtype": "electricity",
+      "action": "Switch to a 100% renewable energy tariff",
+      "description": "Green energy tariffs source electricity from wind, solar, and hydro. Switching can reduce your electricity emissions by up to 85%. Many providers now offer competitive green tariffs at similar prices to standard ones.",
+      "estimated_saving_pct": 0.85,
+      "difficulty": "easy",
+      "icon": "⚡"
+    },
+    {
+      "id": "reduce_beef",
+      "category": "food",
+      "target_subtype": "beef",
+      "action": "Replace beef with chicken or plant protein twice a week",
+      "description": "Beef has the highest carbon footprint of any common food at 27 kg CO₂e/kg — nearly 4× more than chicken and 30× more than lentils. Swapping just two beef meals per week for chicken or lentils can save over 200 kg CO₂e annually.",
+      "estimated_saving_kg_annual": 210,
+      "difficulty": "medium",
+      "icon": "🥩"
+    },
+    {
+      "id": "switch_public_transport",
+      "category": "transport",
+      "target_subtype": "car_petrol",
+      "action": "Use public transport for your daily commute",
+      "description": "A bus emits roughly half the CO₂ per passenger-km compared to a petrol car, and trains can be up to 80% lower. If your commute is 20 km each way, switching to the train could save over 1,000 kg CO₂e per year.",
+      "estimated_saving_pct": 0.65,
+      "difficulty": "medium",
+      "icon": "🚆"
+    },
+    {
+      "id": "led_lighting",
+      "category": "energy",
+      "target_subtype": "electricity",
+      "action": "Replace all bulbs with LED lighting",
+      "description": "LED bulbs use up to 80% less electricity than traditional incandescent bulbs and last 25× longer. A typical household switching fully to LEDs can save 120–200 kg CO₂e per year.",
+      "estimated_saving_kg_annual": 150,
+      "difficulty": "easy",
+      "icon": "💡"
+    },
+    {
+      "id": "reduce_food_waste",
+      "category": "food",
+      "target_subtype": null,
+      "action": "Plan meals to reduce food waste by 50%",
+      "description": "The average person wastes about 74 kg of food per year, generating roughly 250 kg CO₂e from wasted production, transport, and decomposition. Meal planning, proper storage, and using leftovers can halve this impact.",
+      "estimated_saving_kg_annual": 125,
+      "difficulty": "easy",
+      "icon": "🍽️"
+    },
+    {
+      "id": "carpool",
+      "category": "transport",
+      "target_subtype": "car_petrol",
+      "action": "Carpool with a colleague for your daily commute",
+      "description": "Sharing your car with just one other person effectively halves per-person transport emissions. For a 30 km daily commute in a petrol car, carpooling saves approximately 600 kg CO₂e per year.",
+      "estimated_saving_pct": 0.50,
+      "difficulty": "medium",
+      "icon": "🚗"
+    },
+    {
+      "id": "thermostat_down",
+      "category": "energy",
+      "target_subtype": "natural_gas",
+      "action": "Lower your thermostat by 2°C in winter",
+      "description": "Reducing your heating temperature by just 2°C can cut heating energy use by 10–15%. For a gas-heated home, this translates to roughly 300 kg CO₂e saved annually. Layer up and use blankets instead!",
+      "estimated_saving_pct": 0.12,
+      "difficulty": "easy",
+      "icon": "🌡️"
+    },
+    {
+      "id": "eat_seasonal",
+      "category": "food",
+      "target_subtype": "vegetables",
+      "action": "Buy seasonal and locally produced food",
+      "description": "Out-of-season produce is often air-freighted or grown in heated greenhouses, multiplying its carbon footprint by 5–10×. Choosing seasonal, local produce can reduce your food footprint by 10–20%.",
+      "estimated_saving_pct": 0.15,
+      "difficulty": "easy",
+      "icon": "🥕"
+    },
+    {
+      "id": "switch_ev",
+      "category": "transport",
+      "target_subtype": "car_petrol",
+      "action": "Consider switching to an electric vehicle",
+      "description": "Electric vehicles produce 50–70% fewer lifecycle emissions than petrol cars, even accounting for battery production and grid electricity. The savings are even greater in countries with clean grids (UK, EU).",
+      "estimated_saving_pct": 0.60,
+      "difficulty": "hard",
+      "icon": "🔋"
+    },
+    {
+      "id": "reduce_flights",
+      "category": "transport",
+      "target_subtype": "flight_short",
+      "action": "Take the train instead of short-haul flights",
+      "description": "Short-haul flights emit 0.255 kg CO₂e per km — roughly 7× more than trains. A single London–Paris flight emits about 100 kg CO₂e, while the Eurostar emits just 6 kg. For trips under 1000 km, the train is always greener.",
+      "estimated_saving_kg_annual": 300,
+      "difficulty": "medium",
+      "icon": "✈️"
+    },
+    {
+      "id": "insulate_home",
+      "category": "energy",
+      "target_subtype": "natural_gas",
+      "action": "Improve your home insulation",
+      "description": "Poor insulation is the biggest driver of heating energy waste. Proper loft, wall, and floor insulation can reduce heating demand by 25–40%, saving 500+ kg CO₂e annually for gas-heated homes.",
+      "estimated_saving_pct": 0.30,
+      "difficulty": "hard",
+      "icon": "🏠"
+    },
+    {
+      "id": "plant_based_day",
+      "category": "food",
+      "target_subtype": null,
+      "action": "Adopt one fully plant-based day per week",
+      "description": "A single meat-free day per week can save approximately 100–150 kg CO₂e per year. Plant-based meals (lentils, beans, vegetables) have a fraction of the footprint of meat and dairy-based dishes.",
+      "estimated_saving_kg_annual": 120,
+      "difficulty": "easy",
+      "icon": "🌱"
+    },
+    {
+      "id": "cold_wash",
+      "category": "energy",
+      "target_subtype": "electricity",
+      "action": "Wash clothes at 30°C instead of 40°C",
+      "description": "About 90% of a washing machine's energy goes to heating water. Washing at 30°C uses roughly 40% less electricity than 40°C and is just as effective for most laundry with modern detergents.",
+      "estimated_saving_kg_annual": 60,
+      "difficulty": "easy",
+      "icon": "👕"
+    },
+    {
+      "id": "cycle_short_trips",
+      "category": "transport",
+      "target_subtype": "car_petrol",
+      "action": "Cycle or walk for trips under 5 km",
+      "description": "Nearly 60% of car trips are under 5 km — distances easily covered by bicycle or on foot. Replacing these short trips eliminates cold-start engine emissions, which are disproportionately high.",
+      "estimated_saving_pct": 0.20,
+      "difficulty": "medium",
+      "icon": "🚴"
+    },
+    {
+      "id": "reduce_dairy",
+      "category": "food",
+      "target_subtype": "dairy_milk",
+      "action": "Switch to plant-based milk alternatives",
+      "description": "Dairy milk produces about 3.2 kg CO₂e per litre, while oat milk produces just 0.9 kg and almond milk 0.7 kg. If you drink 3 litres per week, switching saves roughly 350 kg CO₂e annually.",
+      "estimated_saving_pct": 0.72,
+      "difficulty": "easy",
+      "icon": "🥛"
+    }
+  ]
+}

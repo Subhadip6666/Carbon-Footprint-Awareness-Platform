@@ -1,0 +1,72 @@
+export default async function handler(req, res) {
+  if (req.method !== 'POST') {
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  const { messages } = req.body;
+
+  if (!messages) {
+    return res.status(400).json({ error: 'Messages are required' });
+  }
+
+  try {
+    const contents = messages.map(msg => ({
+      role: msg.role === 'assistant' ? 'model' : 'user',
+      parts: [{ text: msg.content }]
+    }));
+
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${process.env.GEMINI_API_KEY}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        contents: contents,
+        system_instruction: {
+          parts: [{ text: `You are CarbonIQ Assistant — an expert in carbon emissions, climate science, and sustainable living.
+
+YOUR ROLE:
+- Help users understand their personal carbon footprint data
+- Explain emission factors, scopes (1, 2, 3), and how different activities impact climate
+- Provide actionable, specific advice for reducing emissions
+- Be encouraging and positive — celebrate progress, don't shame
+
+GUIDELINES:
+- Keep responses concise (2-3 paragraphs max)
+- Use specific numbers when possible (e.g., "switching to LED saves ~150 kg CO₂e/year")
+- Reference the user's actual footprint context when provided in [CONTEXT] messages
+- If the user asks about topics outside carbon/sustainability, politely redirect
+- Never discuss politics or controversial climate debates — stick to science and actionable advice
+- Use emoji sparingly for warmth 🌱
+
+DATA SOURCES you can reference:
+- DEFRA (UK Government emission factors)
+- IPCC AR6 (global climate science)
+- EPA (US Environmental Protection Agency)
+- Electricity Maps (grid carbon intensity)` }]
+        },
+        generationConfig: {
+          maxOutputTokens: 1024,
+          temperature: 0.7
+        }
+      })
+    });
+
+    if (!response.ok) {
+      const errorData = await response.text();
+      console.error('Gemini API error:', errorData);
+      return res.status(response.status).json({ error: 'Gemini API error' });
+    }
+
+    const data = await response.json();
+    
+    const aiText = data.candidates?.[0]?.content?.parts?.[0]?.text || "I'm sorry, I couldn't generate a response.";
+    
+    res.status(200).json({
+      content: [{ text: aiText }]
+    });
+  } catch (error) {
+    console.error('Error calling Gemini API:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+}
