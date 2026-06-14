@@ -36,6 +36,18 @@ function CustomTooltip({ active, payload }) {
   );
 }
 
+CustomTooltip.propTypes = {
+  active: PropTypes.bool,
+  payload: PropTypes.arrayOf(
+    PropTypes.shape({
+      name: PropTypes.string,
+      value: PropTypes.number,
+      color: PropTypes.string
+    })
+  ),
+  label: PropTypes.string
+};
+
 export function BreakdownPieChart({ breakdown }) {
   const data = useMemo(() => {
     return Object.entries(breakdown)
