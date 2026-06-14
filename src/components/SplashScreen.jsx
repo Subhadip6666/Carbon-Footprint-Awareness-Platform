@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import PropTypes from 'prop-types';
 import { motion, AnimatePresence } from 'framer-motion';
 import StarField from './StarField';
 import SplashGlobe from './SplashGlobe';
@@ -180,3 +181,7 @@ export default function SplashScreen({ onEnter }) {
     </motion.div>
   );
 }
+
+SplashScreen.propTypes = {
+  onEnter: PropTypes.func.isRequired,
+};

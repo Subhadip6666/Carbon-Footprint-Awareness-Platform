@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import PropTypes from 'prop-types';
 import { motion, AnimatePresence } from 'framer-motion';
 import recommendationData from '../../shared/data/recommendation_templates.json';
 import { CATEGORY_META } from '../utils/calculator';
@@ -129,3 +130,11 @@ export default function RecommendationsPanel({ breakdown, profile, statuses, onA
     </div>
   );
 }
+
+RecommendationsPanel.propTypes = {
+  breakdown: PropTypes.objectOf(PropTypes.number).isRequired,
+  profile: PropTypes.object,
+  statuses: PropTypes.object,
+  onAdopt: PropTypes.func.isRequired,
+  onDismiss: PropTypes.func.isRequired,
+};

@@ -1,4 +1,5 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
+import PropTypes from 'prop-types';
 import { motion } from 'framer-motion';
 import CountUp from './CountUp';
 
@@ -95,3 +96,8 @@ export default function FootprintGauge({ totalFootprint, max = 5000 }) {
     </div>
   );
 }
+
+FootprintGauge.propTypes = {
+  totalFootprint: PropTypes.number.isRequired,
+  max: PropTypes.number,
+};

@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import PropTypes from 'prop-types';
 
 export default function StarField({ count = 200 }) {
   const stars = useMemo(() => {
@@ -41,3 +42,7 @@ export default function StarField({ count = 200 }) {
     </div>
   );
 }
+
+StarField.propTypes = {
+  count: PropTypes.number,
+};

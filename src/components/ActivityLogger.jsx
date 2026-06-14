@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import PropTypes from 'prop-types';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   getSubtypesForCategory,
@@ -209,3 +210,12 @@ export default function ActivityLogger({ profile, onSave, onClose }) {
     </motion.div>
   );
 }
+
+ActivityLogger.propTypes = {
+  profile: PropTypes.shape({
+    region: PropTypes.string,
+    energyTariff: PropTypes.string,
+  }).isRequired,
+  onSave: PropTypes.func.isRequired,
+  onClose: PropTypes.func.isRequired,
+};

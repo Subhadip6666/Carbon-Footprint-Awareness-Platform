@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
+import PropTypes from 'prop-types';
 
 export default function CountUp({ value, duration = 1200, className = '', decimals = 1 }) {
   const [displayValue, setDisplayValue] = useState(0);
@@ -37,3 +38,10 @@ export default function CountUp({ value, duration = 1200, className = '', decima
     </span>
   );
 }
+
+CountUp.propTypes = {
+  value: PropTypes.number.isRequired,
+  duration: PropTypes.number,
+  className: PropTypes.string,
+  decimals: PropTypes.number,
+};

@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import PropTypes from 'prop-types';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export default function AIOrb({ footprintContext }) {
@@ -189,3 +190,15 @@ export default function AIOrb({ footprintContext }) {
     </div>
   );
 }
+
+AIOrb.propTypes = {
+  footprintContext: PropTypes.shape({
+    total: PropTypes.number,
+    breakdown: PropTypes.object,
+    perCapita: PropTypes.number,
+    region: PropTypes.string,
+    householdSize: PropTypes.number,
+    energyTariff: PropTypes.string,
+    activityCount: PropTypes.number,
+  }),
+};

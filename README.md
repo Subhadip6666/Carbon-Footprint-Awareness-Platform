@@ -19,21 +19,16 @@
 - **Animations**: Framer Motion
 - **Styling**: Vanilla CSS (Glassmorphic Dark Mode)
 - **AI**: Google Gemini 2.0 Flash
+- **Testing**: Vitest + React Testing Library
 - **Server**: Express (production serving)
 - **Deployment**: Google Cloud Run (Docker)
-
-## ☁️ Google Cloud Deployment
-
-```bash
-gcloud builds submit --config cloudbuild.yaml --substitutions=_PROJECT_ID=$(gcloud config get-value project)
-```
 
 ## 🛠️ Getting Started
 
 ### Prerequisites
 
 - Node.js (v18+)
-- Google Gemini API Key (for AI assistant)
+- Google Gemini API Key (for AI assistant — optional)
 
 ### Installation
 
@@ -41,9 +36,14 @@ gcloud builds submit --config cloudbuild.yaml --substitutions=_PROJECT_ID=$(gclo
 npm install
 ```
 
-### Environment Setup
+### Environment Variables
 
 Create a `.env` file based on `.env.example`:
+
+| Variable | Required | Description |
+|---|---|---|
+| `GEMINI_API_KEY` | No | Google Gemini API key for the AI assistant chatbot. The rest of the app works fully without it. |
+| `PORT` | No | Port for the Express production server. Defaults to `8080`. |
 
 ```env
 GEMINI_API_KEY=your_gemini_api_key_here
@@ -67,6 +67,42 @@ npm run build
 npm start
 ```
 
+## 🧪 Testing
+
+### Running Tests
+
+```bash
+# Run all tests once
+npm test
+
+# Run tests with coverage report
+npm run test:coverage
+
+# Run tests in watch mode (during development)
+npx vitest
+```
+
+### Test Structure
+
+| Test File | Tests | Coverage |
+|---|---|---|
+| `src/utils/calculator.test.js` | 18 tests | Emission calculations, regional factors, edge cases, aggregation |
+| `src/utils/storage.test.js` | 7 tests | localStorage CRUD, corruption recovery, quota handling |
+| `src/components/ActivityLogger.test.jsx` | 5 tests | Input validation, error display, successful submission |
+
+### Test Configuration
+
+- **Framework**: Vitest 4.x
+- **Environment**: happy-dom
+- **Setup**: `src/test/setup.js` (localStorage mock, jest-dom matchers)
+- **Config**: `vite.config.js` → `test` block
+
+## ☁️ Google Cloud Deployment
+
+```bash
+gcloud builds submit --config cloudbuild.yaml --substitutions=_PROJECT_ID=$(gcloud config get-value project)
+```
+
 ## 📂 Project Structure
 
 - `src/App.jsx` — Root component with flow management (Splash → Onboarding → Dashboard)
@@ -74,16 +110,22 @@ npm start
 - `src/components/` — UI components (SplashScreen, Onboarding, Dashboard, ActivityLogger, FootprintChart, RecommendationsPanel, AIOrb)
 - `src/utils/calculator.js` — Footprint calculation engine with regional emission factors
 - `src/utils/storage.js` — localStorage persistence layer
+- `src/test/setup.js` — Test environment setup (localStorage mock, jest-dom)
 - `shared/data/` — Emission factor datasets and recommendation templates
 - `api/chat.js` — Gemini AI chat handler
 - `ARCHITECTURE.md` — Complete system architecture blueprint
 
 ## 📊 Emission Factor Sources
 
-- **DEFRA 2025** — UK Government greenhouse gas conversion factors
-- **EPA 2024** — US Environmental Protection Agency
-- **IPCC AR6** — Intergovernmental Panel on Climate Change
-- **Electricity Maps** — Real-time grid carbon intensity
+All emission factors are sourced from peer-reviewed and government-published datasets:
+
+| Source | Coverage | Reference |
+|---|---|---|
+| **DEFRA 2025** | UK Government greenhouse gas conversion factors | [gov.uk/defra](https://www.gov.uk/government/collections/government-conversion-factors-for-company-reporting) |
+| **EPA 2024** | US Environmental Protection Agency emission factors | [epa.gov/ghgemissions](https://www.epa.gov/ghgemissions) |
+| **IPCC AR6** | Intergovernmental Panel on Climate Change, 6th Assessment Report | [ipcc.ch/report/ar6](https://www.ipcc.ch/report/ar6/wg3/) |
+| **Electricity Maps** | Real-time and historical grid carbon intensity by country | [electricitymaps.com](https://www.electricitymaps.com/) |
+| **Our World in Data** | Food-specific life-cycle emission factors (Poore & Nemecek 2018) | [ourworldindata.org/food-ghg-emissions](https://ourworldindata.org/food-choice-vs-eating-local) |
 
 ## ⚖️ License
 

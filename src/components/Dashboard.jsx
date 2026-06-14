@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
+import PropTypes from 'prop-types';
 import { useScrollReveal } from '../hooks/useScrollReveal';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -314,3 +315,17 @@ export default function Dashboard({
     </div>
   );
 }
+
+Dashboard.propTypes = {
+  profile: PropTypes.shape({
+    region: PropTypes.string,
+    householdSize: PropTypes.number,
+    energyTariff: PropTypes.string,
+  }).isRequired,
+  activities: PropTypes.arrayOf(PropTypes.object).isRequired,
+  recommendationStatuses: PropTypes.object.isRequired,
+  onLogActivity: PropTypes.func.isRequired,
+  onAdoptRecommendation: PropTypes.func.isRequired,
+  onDismissRecommendation: PropTypes.func.isRequired,
+  onDeleteActivity: PropTypes.func.isRequired,
+};

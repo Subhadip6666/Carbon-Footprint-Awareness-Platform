@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
+import PropTypes from 'prop-types';
 import { motion } from 'framer-motion';
 import {
   PieChart, Pie, Cell, ResponsiveContainer, Tooltip,
-  LineChart, Line, XAxis, YAxis, CartesianGrid, Area, AreaChart,
+  XAxis, YAxis, CartesianGrid, Area, AreaChart,
 } from 'recharts';
 import { CATEGORY_META } from '../utils/calculator';
 
@@ -113,6 +114,10 @@ export function BreakdownPieChart({ breakdown }) {
   );
 }
 
+BreakdownPieChart.propTypes = {
+  breakdown: PropTypes.objectOf(PropTypes.number).isRequired,
+};
+
 export function WeeklyTrendChart({ weeklyData }) {
   if (!weeklyData || weeklyData.length === 0) {
     return (
@@ -170,6 +175,16 @@ export function WeeklyTrendChart({ weeklyData }) {
   );
 }
 
+WeeklyTrendChart.propTypes = {
+  weeklyData: PropTypes.arrayOf(
+    PropTypes.shape({
+      date: PropTypes.string,
+      label: PropTypes.string,
+      total: PropTypes.number,
+    })
+  ),
+};
+
 export function CategoryBars({ breakdown, total }) {
   const categories = Object.entries(breakdown).filter(([, v]) => v > 0);
 
@@ -205,3 +220,8 @@ export function CategoryBars({ breakdown, total }) {
     </div>
   );
 }
+
+CategoryBars.propTypes = {
+  breakdown: PropTypes.objectOf(PropTypes.number).isRequired,
+  total: PropTypes.number.isRequired,
+};

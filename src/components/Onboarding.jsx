@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import PropTypes from 'prop-types';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const STEPS = [
@@ -201,3 +202,7 @@ export default function Onboarding({ onComplete }) {
     </div>
   );
 }
+
+Onboarding.propTypes = {
+  onComplete: PropTypes.func.isRequired,
+};

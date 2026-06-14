@@ -1,3 +1,18 @@
+/**
+ * @module calculator
+ * @description Carbon footprint calculation engine with regional emission factors.
+ * Uses data from DEFRA 2025, EPA 2024, IPCC AR6, and Electricity Maps.
+ *
+ * All emission values are in kg CO₂ equivalent per unit.
+ */
+
+/**
+ * Emission factors indexed by `{category}_{subtype}`.
+ * Each entry contains regional values (kg CO₂e per unit), scope classification,
+ * unit of measurement, and a human-readable label.
+ *
+ * @type {Object.<string, {category: string, subtype: string, unit: string, scope: number, regions: Object.<string, number>, label: string}>}
+ */
 export const EMISSION_FACTORS = {
   transport_car_petrol: { category: "transport", subtype: "car_petrol", unit: "km", scope: 1, regions: { UK: 0.171, US: 0.213, EU: 0.190, IN: 0.186, GLOBAL: 0.190 }, label: "Petrol Car" },
   transport_car_diesel: { category: "transport", subtype: "car_diesel", unit: "km", scope: 1, regions: { UK: 0.168, US: 0.195, EU: 0.175, IN: 0.172, GLOBAL: 0.178 }, label: "Diesel Car" },
@@ -37,20 +52,36 @@ export const EMISSION_FACTORS = {
   food_chocolate: { category: "food", subtype: "chocolate", unit: "kg", scope: 3, regions: { UK: 19.0, US: 19.0, EU: 19.0, IN: 19.0, GLOBAL: 19.0 }, label: "Chocolate" }
 };
 
+/**
+ * Derived lookup of subtypes grouped by category.
+ * Built automatically from EMISSION_FACTORS.
+ *
+ * @type {Object.<string, Array<{value: string, label: string, unit: string}>>}
+ */
 export const CATEGORY_SUBTYPES = {};
-Object.values(EMISSION_FACTORS).forEach(f => {
-  if (!CATEGORY_SUBTYPES[f.category]) {
-    CATEGORY_SUBTYPES[f.category] = [];
+Object.values(EMISSION_FACTORS).forEach(factor => {
+  if (!CATEGORY_SUBTYPES[factor.category]) {
+    CATEGORY_SUBTYPES[factor.category] = [];
   }
-  CATEGORY_SUBTYPES[f.category].push({
-    value: f.subtype,
-    label: f.label,
-    unit: f.unit,
+  CATEGORY_SUBTYPES[factor.category].push({
+    value: factor.subtype,
+    label: factor.label,
+    unit: factor.unit,
   });
 });
 
+/**
+ * List of all unique emission categories (e.g., transport, energy, food).
+ * @type {string[]}
+ */
 export const UNIQUE_CATEGORIES = Object.keys(CATEGORY_SUBTYPES);
 
+/**
+ * Multipliers applied to electricity emissions based on the user's energy tariff.
+ * A "green" tariff (100% renewable) reduces Scope 2 emissions by 85%.
+ *
+ * @type {Object.<string, number>}
+ */
 export const TARIFF_MULTIPLIERS = {
   green: 0.15,
   mixed: 0.60,
@@ -60,6 +91,12 @@ export const TARIFF_MULTIPLIERS = {
 /**
  * Resolve the emission factor for a given category, subtype, and region.
  * Falls back to GLOBAL if no region-specific factor is found.
+ *
+ * @param {string} category - Activity category (e.g., 'transport', 'energy', 'food')
+ * @param {string} subtype - Specific activity subtype (e.g., 'car_petrol', 'electricity')
+ * @param {string} [region] - ISO region code (UK, US, EU, IN) or null for global fallback
+ * @returns {{value: number, unit: string, label: string, scope: number, estimated: boolean}|null}
+ *   The resolved factor object, or null if the category/subtype combination is unknown
  */
 export function getEmissionFactor(category, subtype, region) {
   const factor = EMISSION_FACTORS[`${category}_${subtype}`];
@@ -78,8 +115,12 @@ export function getEmissionFactor(category, subtype, region) {
 }
 
 /**
- * Calculate CO2e for a single activity.
- * Returns kg CO₂e.
+ * Calculate CO₂ equivalent emissions for a single activity.
+ * Applies green tariff adjustment for electricity activities.
+ *
+ * @param {{category: string, subtype: string, quantity: number}} activity - The activity to calculate
+ * @param {{region?: string, energyTariff?: string}} [userProfile] - User profile with region and tariff
+ * @returns {number} CO₂ equivalent in kg, rounded to 2 decimal places. Returns 0 for unknown activities.
  */
 export function calculateActivityEmission(activity, userProfile) {
   const { category, subtype, quantity } = activity;
@@ -100,8 +141,62 @@ export function calculateActivityEmission(activity, userProfile) {
 }
 
 /**
+ * Simplified calculation function for direct category/subtype/quantity/region usage.
+ * Validates inputs and delegates to calculateActivityEmission.
+ *
+ * @param {string} category - Activity category (transport/energy/food/shopping)
+ * @param {string} subtype - Specific activity subtype (e.g., 'petrol_car' or 'car_petrol')
+ * @param {number} quantity - Amount of activity (must be > 0)
+ * @param {string} [region='GLOBAL'] - Regional code for emission factor lookup
+ * @returns {number} CO₂ equivalent in kg. Returns 0 for invalid inputs.
+ */
+export function calculate(category, subtype, quantity, region) {
+  // Guard: non-positive or non-numeric quantity
+  if (typeof quantity !== 'number' || quantity <= 0) return 0;
+
+  // Normalise subtype aliases: 'petrol_car' → 'car_petrol'
+  const normalisedSubtype = normaliseSubtype(subtype);
+
+  // Guard: unknown category+subtype combination
+  const factorKey = `${category}_${normalisedSubtype}`;
+  if (!EMISSION_FACTORS[factorKey]) return 0;
+
+  // Resolve region — fall back to GLOBAL for unknown regions
+  const resolvedRegion = (region && EMISSION_FACTORS[factorKey].regions[region] !== undefined)
+    ? region
+    : 'GLOBAL';
+
+  return calculateActivityEmission(
+    { category, subtype: normalisedSubtype, quantity },
+    { region: resolvedRegion }
+  );
+}
+
+/**
+ * Normalise subtype aliases to match EMISSION_FACTORS keys.
+ * E.g., 'petrol_car' → 'car_petrol', 'diesel_car' → 'car_diesel'.
+ *
+ * @param {string} subtype - Raw subtype string
+ * @returns {string} Normalised subtype matching EMISSION_FACTORS naming convention
+ */
+function normaliseSubtype(subtype) {
+  const aliases = {
+    petrol_car: 'car_petrol',
+    diesel_car: 'car_diesel',
+    electric_car: 'car_electric',
+    hybrid_car: 'car_hybrid',
+  };
+  return aliases[subtype] || subtype;
+}
+
+/**
  * Calculate total footprint from a list of activities.
- * Returns { total, breakdown, perCapita, byScope }
+ * Produces a breakdown by category, by GHG Protocol scope, and per-capita figures.
+ *
+ * @param {Array<{category: string, subtype: string, quantity: number}>} activities - List of activities
+ * @param {{region?: string, energyTariff?: string, householdSize?: number}} [userProfile] - User profile
+ * @returns {{total: number, breakdown: Object.<string, number>, perCapita: number, byScope: Object.<number, number>}}
+ *   Aggregated footprint data with total, category breakdown, per-capita, and scope breakdown
  */
 export function calculateFootprint(activities, userProfile) {
   const breakdown = {
@@ -127,14 +222,14 @@ export function calculateFootprint(activities, userProfile) {
   });
 
   // Round all values
-  Object.keys(breakdown).forEach(k => {
-    breakdown[k] = Math.round(breakdown[k] * 100) / 100;
+  Object.keys(breakdown).forEach(key => {
+    breakdown[key] = Math.round(breakdown[key] * 100) / 100;
   });
-  Object.keys(byScope).forEach(k => {
-    byScope[k] = Math.round(byScope[k] * 100) / 100;
+  Object.keys(byScope).forEach(key => {
+    byScope[key] = Math.round(byScope[key] * 100) / 100;
   });
 
-  const total = Object.values(breakdown).reduce((sum, v) => sum + v, 0);
+  const total = Object.values(breakdown).reduce((sum, value) => sum + value, 0);
   const householdSize = userProfile?.householdSize || 1;
   const perCapita = Math.round((total / householdSize) * 100) / 100;
 
@@ -147,21 +242,29 @@ export function calculateFootprint(activities, userProfile) {
 }
 
 /**
- * Get all available subtypes for a category.
+ * Get all available subtypes for a given emission category.
+ *
+ * @param {string} category - The category to look up (e.g., 'transport')
+ * @returns {Array<{value: string, label: string, unit: string}>} List of subtypes, or empty array if category is unknown
  */
 export function getSubtypesForCategory(category) {
   return CATEGORY_SUBTYPES[category] || [];
 }
 
 /**
- * Get all unique categories.
+ * Get all unique emission categories.
+ *
+ * @returns {string[]} Array of category names (e.g., ['transport', 'energy', 'food'])
  */
 export function getCategories() {
   return UNIQUE_CATEGORIES;
 }
 
 /**
- * Get a human-readable label for a unit.
+ * Get a human-readable label for a measurement unit.
+ *
+ * @param {string} unit - The unit identifier (e.g., 'km', 'kWh', 'kg')
+ * @returns {string} The display label for the unit
  */
 export function getUnitLabel(unit) {
   const labels = {
@@ -175,20 +278,25 @@ export function getUnitLabel(unit) {
 }
 
 /**
- * Get weekly data from activities (last 7 days).
+ * Get weekly emissions trend data from activities (last 7 days).
+ * Aggregates daily totals for chart display.
+ *
+ * @param {Array<{category: string, subtype: string, quantity: number, activityDate: string}>} activities - All user activities
+ * @param {{region?: string, energyTariff?: string}} [userProfile] - User profile for factor lookup
+ * @returns {Array<{date: string, label: string, total: number}>} Array of 7 daily data points with ISO date, weekday label, and total kg CO₂e
  */
 export function getWeeklyTrend(activities, userProfile) {
   const now = new Date();
   const days = [];
 
-  for (let i = 6; i >= 0; i--) {
+  for (let dayOffset = 6; dayOffset >= 0; dayOffset--) {
     const date = new Date(now);
-    date.setDate(date.getDate() - i);
+    date.setDate(date.getDate() - dayOffset);
     const dateStr = date.toISOString().split('T')[0];
-    const dayActivities = activities.filter(a => a.activityDate === dateStr);
+    const dayActivities = activities.filter(activity => activity.activityDate === dateStr);
 
-    const dayTotal = dayActivities.reduce((sum, a) => {
-      return sum + calculateActivityEmission(a, userProfile);
+    const dayTotal = dayActivities.reduce((sum, activity) => {
+      return sum + calculateActivityEmission(activity, userProfile);
     }, 0);
 
     days.push({
@@ -202,7 +310,8 @@ export function getWeeklyTrend(activities, userProfile) {
 }
 
 /**
- * Category metadata for display.
+ * Category metadata for display purposes (icons, colors, labels).
+ * @type {Object.<string, {icon: string, color: string, label: string}>}
  */
 export const CATEGORY_META = {
   transport: { icon: '🚗', color: '#3b82f6', label: 'Transport' },
@@ -212,7 +321,8 @@ export const CATEGORY_META = {
 };
 
 /**
- * Region metadata for display.
+ * Region metadata for display purposes (labels, flag emojis).
+ * @type {Object.<string, {label: string, flag: string}>}
  */
 export const REGION_META = {
   UK: { label: 'United Kingdom', flag: '🇬🇧' },

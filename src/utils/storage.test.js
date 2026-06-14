@@ -1,45 +1,62 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { saveActivity, getActivities, safeGet } from './storage';
+import { describe, test, expect, beforeEach, vi } from 'vitest';
+import { saveActivity, getActivities, getProfile, saveProfile, clearAll } from './storage';
 
 describe('storage.js', () => {
   beforeEach(() => {
     localStorage.clear();
   });
 
-  it('save activities -> retrieve same activities after simulated refresh', () => {
-    const activity = { category: 'food', subtype: 'beef', quantity: 2 };
+  test('saves and retrieves activities correctly', () => {
+    const activity = { id: 1, type: 'transport', quantity: 50 };
     saveActivity(activity);
-    
-    // Simulate refresh by grabbing directly
     const stored = getActivities();
     expect(stored.length).toBe(1);
-    expect(stored[0].category).toBe('food');
-    expect(stored[0].subtype).toBe('beef');
+    expect(stored[0].type).toBe('transport');
+    expect(stored[0].quantity).toBe(50);
   });
 
-  it('corrupted localStorage value -> returns empty array default, no crash', () => {
-    localStorage.setItem('carboniq_activities', '{corrupted_json: "true"');
-    const result = getActivities();
-    expect(result).toEqual([]);
+  test('returns empty array when localStorage is empty', () => {
+    localStorage.clear();
+    expect(getActivities()).toEqual([]);
   });
 
-  it('oversized input -> handled without crashing', () => {
-    // Stringify a large payload
-    const largeObj = { data: new Array(10000).fill('big string') };
-    const key = 'test_large_key';
-    
-    // Mock local storage to throw quota exceeded
+  test('handles corrupted localStorage without crashing', () => {
+    localStorage.setItem('carboniq_activities', 'CORRUPTED{{{');
+    expect(() => getActivities()).not.toThrow();
+    expect(getActivities()).toEqual([]);
+  });
+
+  test('handles extremely large activity list', () => {
+    const big = Array.from({ length: 10000 }, (_, index) => ({ id: index, quantity: index }));
+    // Save them one at a time would be slow, so test the underlying storage directly
+    localStorage.setItem('carboniq_activities', JSON.stringify(big));
+    const loaded = getActivities();
+    expect(loaded.length).toBe(10000);
+    expect(loaded[9999].id).toBe(9999);
+  });
+
+  test('saves and retrieves profile correctly', () => {
+    const profile = { region: 'IN', householdSize: 3, energyTariff: 'green' };
+    saveProfile(profile);
+    const stored = getProfile();
+    expect(stored).toEqual(profile);
+  });
+
+  test('clearAll removes all stored data', () => {
+    saveActivity({ type: 'food', quantity: 5 });
+    saveProfile({ region: 'US' });
+    clearAll();
+    expect(getActivities()).toEqual([]);
+    expect(getProfile()).toBeNull();
+  });
+
+  test('handles QuotaExceededError gracefully', () => {
     const setItemMock = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('QuotaExceededError');
     });
-    
-    // Attempting to save
-    // safeSet is internal, but we can call saveActivity
-    const activity = { category: 'transport', ...largeObj };
-    
-    // Should not crash
-    expect(() => saveActivity(activity)).not.toThrow();
-    
+
+    expect(() => saveActivity({ type: 'transport', quantity: 100 })).not.toThrow();
+
     setItemMock.mockRestore();
   });
 });
