@@ -1,15 +1,16 @@
 import { useMemo } from 'react';
 
-export default function StarField({ count = 150 }) {
+export default function StarField({ count = 200 }) {
   const stars = useMemo(() => {
     return Array.from({ length: count }).map((_, i) => {
       const top = Math.random() * 100;
       const left = Math.random() * 100;
-      const size = Math.random() < 0.5 ? 1 : 2;
+      const size = 1 + Math.random() * 2; // 1-3px
       const duration = 2 + Math.random() * 3; // 2s - 5s
       const delay = Math.random() * 5;
+      const opacity = 0.3 + Math.random() * 0.7; // 0.3 - 1.0
       
-      return { id: i, top, left, size, duration, delay };
+      return { id: i, top, left, size, duration, delay, opacity };
     });
   }, [count]);
 
@@ -32,7 +33,7 @@ export default function StarField({ count = 150 }) {
             height: `${star.size}px`,
             backgroundColor: '#FFFFFF',
             borderRadius: '50%',
-            opacity: 0.2,
+            opacity: star.opacity,
             animation: `twinkle ${star.duration}s ease-in-out infinite ${star.delay}s`
           }}
         />

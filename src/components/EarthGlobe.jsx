@@ -3,16 +3,17 @@ import * as THREE from 'three';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 
 const TEXTURE_URLS = {
-  surface: 'https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg',
-  bump: 'https://unpkg.com/three-globe/example/img/earth-topology.png',
-  specular: 'https://unpkg.com/three-globe/example/img/earth-water.png',
-  night: 'https://unpkg.com/three-globe/example/img/earth-night.jpg',
-  clouds: 'https://unpkg.com/three-globe/example/img/earth-clouds.png'
+  surface: 'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/planets/earth_atmos_2048.jpg',
+  bump: 'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/planets/earth_normal_2048.jpg',
+  specular: 'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/planets/earth_specular_2048.jpg',
+  night: 'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/planets/earth_lights_2048.png',
+  clouds: 'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/planets/earth_clouds_1024.png'
 };
 
 export default function EarthGlobe() {
   const mountRef = useRef(null);
   const [loading, setLoading] = useState(true);
+  const [hasError, setHasError] = useState(false);
 
   useEffect(() => {
     if (!mountRef.current) return;
@@ -23,39 +24,45 @@ export default function EarthGlobe() {
     // --- Scene Setup ---
     const scene = new THREE.Scene();
 
-    const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
-    camera.position.z = 2.5;
+    const camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.z = 2.8;
 
     const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(420, 420);
+    renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.domElement.setAttribute('aria-label', 'Interactive 3D Earth showing real-time carbon data');
     renderer.domElement.style.outline = 'none';
 
     const css2DRenderer = new CSS2DRenderer();
-    css2DRenderer.setSize(420, 420);
+    css2DRenderer.setSize(window.innerWidth, window.innerHeight);
     css2DRenderer.domElement.style.position = 'absolute';
     css2DRenderer.domElement.style.top = '0px';
     css2DRenderer.domElement.style.pointerEvents = 'none';
 
-    // Cleanup and Mount
     mountRef.current.innerHTML = '';
     mountRef.current.appendChild(renderer.domElement);
     mountRef.current.appendChild(css2DRenderer.domElement);
+    
+    const handleResize = () => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+      css2DRenderer.setSize(w, h);
+    };
+    window.addEventListener('resize', handleResize);
 
     // --- Lighting ---
     const ambientLight = new THREE.AmbientLight(0xffffff, 0.3);
     scene.add(ambientLight);
 
-    const directionalLight = new THREE.DirectionalLight(0xffffff, 1.8);
-    directionalLight.position.set(5, 3, 5);
+    const directionalLight = new THREE.DirectionalLight(0xffffff, 2.0);
+    directionalLight.position.set(5, 5, 5); // Shifted up slightly to account for earth position
     scene.add(directionalLight);
 
-    // --- Geometries & Materials Storage for Cleanup ---
     const disposables = {
-      geometries: [],
-      materials: [],
-      textures: []
+      geometries: [], materials: [], textures: []
     };
 
     const addDisposable = (obj) => {
@@ -64,14 +71,16 @@ export default function EarthGlobe() {
       if (obj.isTexture) disposables.textures.push(obj);
     };
 
-    // Load Textures
     const textureLoader = new THREE.TextureLoader();
+    textureLoader.setCrossOrigin('anonymous');
     const loadTexture = (url) => {
-      return new Promise((resolve) => {
-        textureLoader.load(url, (texture) => {
-          addDisposable(texture);
-          resolve(texture);
-        });
+      return new Promise((resolve, reject) => {
+        textureLoader.load(
+          url,
+          (texture) => { addDisposable(texture); resolve(texture); },
+          undefined,
+          (err) => reject(err)
+        );
       });
     };
 
@@ -115,19 +124,6 @@ export default function EarthGlobe() {
       addDisposable(nightMesh.geometry);
       earthGroup.add(nightMesh);
 
-      // --- Clouds ---
-      const cloudsMat = new THREE.MeshPhongMaterial({
-        map: cloudsMap,
-        transparent: true,
-        opacity: 0.35,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false
-      });
-      addDisposable(cloudsMat);
-      const cloudsMesh = new THREE.Mesh(new THREE.SphereGeometry(1.02, 64, 64), cloudsMat);
-      addDisposable(cloudsMesh.geometry);
-      earthGroup.add(cloudsMesh);
-
       // --- Atmosphere Glow ---
       const atmosMat = new THREE.MeshBasicMaterial({
         color: 0x00aaff,
@@ -160,27 +156,21 @@ export default function EarthGlobe() {
         ringGroup.rotation.x = ring.rotX;
         ringGroup.rotation.z = ring.rotZ;
 
-        // Ring Mesh
         const ringMat = new THREE.MeshBasicMaterial({ color: ring.color, transparent: true, opacity: 0.3 });
         addDisposable(ringMat);
-        const ringMesh = new THREE.Mesh(torusGeo, ringMat);
-        ringGroup.add(ringMesh);
+        ringGroup.add(new THREE.Mesh(torusGeo, ringMat));
 
-        // Crisp Edges
         const lineMat = new THREE.LineBasicMaterial({ color: ring.color, transparent: true, opacity: 0.8 });
         addDisposable(lineMat);
         const edges = new THREE.EdgesGeometry(torusGeo);
         addDisposable(edges);
-        const line = new THREE.LineSegments(edges, lineMat);
-        ringGroup.add(line);
+        ringGroup.add(new THREE.LineSegments(edges, lineMat));
 
-        // Satellite
         const satMat = new THREE.MeshBasicMaterial({ color: ring.color });
         addDisposable(satMat);
         const satellite = new THREE.Mesh(satelliteGeo, satMat);
         ringGroup.add(satellite);
 
-        // Trail
         const trailPoints = [];
         for(let i=0; i<30; i++) trailPoints.push(new THREE.Vector3(1.6, 0, 0));
         const trailGeo = new THREE.BufferGeometry().setFromPoints(trailPoints);
@@ -194,9 +184,7 @@ export default function EarthGlobe() {
         scene.add(ringGroup);
 
         satelliteData.push({
-          satellite,
-          trailGeo,
-          trailPoints,
+          satellite, trailGeo, trailPoints,
           offset: Math.random() * Math.PI * 2,
           speed: 0.5 + Math.random() * 0.5
         });
@@ -205,23 +193,20 @@ export default function EarthGlobe() {
       // --- Data Tag Overlays (CSS2D) ---
       const createLabel = (text, color, lat, lon) => {
         const div = document.createElement('div');
-        div.textContent = text;
-        div.style.background = 'rgba(0,0,0,0.7)';
-        div.style.border = `1px solid ${color}`;
+        div.innerHTML = text;
+        div.style.background = 'rgba(2, 8, 23, 0.6)';
+        div.style.border = `1px solid ${color}40`;
         div.style.color = color;
-        div.style.fontFamily = 'JetBrains Mono, monospace';
-        div.style.fontSize = '11px';
-        div.style.padding = '4px 10px';
+        div.style.font = '11px "JetBrains Mono", monospace';
+        div.style.padding = '4px 12px';
         div.style.borderRadius = '4px';
         div.style.whiteSpace = 'nowrap';
         div.style.backdropFilter = 'blur(4px)';
 
         const label = new CSS2DObject(div);
-        
-        // Convert lat/lon to 3D Cartesian coordinates
         const phi = (90 - lat) * (Math.PI / 180);
         const theta = (lon + 180) * (Math.PI / 180);
-        const r = 1.05; // Slightly above surface
+        const r = 1.05;
 
         label.position.set(
           -(r * Math.sin(phi) * Math.cos(theta)),
@@ -233,9 +218,9 @@ export default function EarthGlobe() {
       };
 
       const labels = [
-        createLabel('CO₂ 424ppm', '#00F5FF', 50, 10), // Europe
-        createLabel('+2.1°C', '#fbbf24', 30, 100), // Asia
-        createLabel('Global Risk: High', '#ef4444', 40, -100) // Americas
+        createLabel('CO₂ 424ppm', '#00F5FF', 10, 70), // Mid-Right
+        createLabel('+2.1°C', '#fbbf24', 10, -70), // Mid-Left
+        createLabel('Global Risk: High', '#ef4444', 55, 0) // Upper-Center
       ];
 
       labels.forEach(({ label }) => earthGroup.add(label));
@@ -246,94 +231,53 @@ export default function EarthGlobe() {
       let targetRotation = { x: 0, y: 0 };
       let isHovering = false;
 
-      const handleMouseDown = (e) => {
-        isDragging = true;
-      };
-
+      const handleMouseDown = (e) => { isDragging = true; };
       const handleMouseMove = (e) => {
         if (isDragging) {
-          const deltaMove = {
-            x: e.offsetX - previousMousePosition.x,
-            y: e.offsetY - previousMousePosition.y
-          };
-
-          targetRotation.y += deltaMove.x * 0.005;
-          targetRotation.x += deltaMove.y * 0.005;
-
-          // Clamp vertical rotation
+          targetRotation.y += (e.offsetX - previousMousePosition.x) * 0.005;
+          targetRotation.x += (e.offsetY - previousMousePosition.y) * 0.005;
           targetRotation.x = Math.max(-Math.PI/2, Math.min(Math.PI/2, targetRotation.x));
         }
         previousMousePosition = { x: e.offsetX, y: e.offsetY };
       };
-
-      const handleMouseUp = () => {
-        isDragging = false;
-      };
-
+      const handleMouseUp = () => { isDragging = false; };
       const handleMouseEnter = () => { isHovering = true; };
-      const handleMouseLeave = () => { 
-        isHovering = false;
-        isDragging = false; 
-      };
+      const handleMouseLeave = () => { isHovering = false; isDragging = false; };
 
       renderer.domElement.addEventListener('mousedown', handleMouseDown);
       renderer.domElement.addEventListener('mousemove', handleMouseMove);
       renderer.domElement.addEventListener('mouseup', handleMouseUp);
       renderer.domElement.addEventListener('mouseenter', handleMouseEnter);
       renderer.domElement.addEventListener('mouseleave', handleMouseLeave);
-      css2DRenderer.domElement.addEventListener('mousedown', handleMouseDown);
-      css2DRenderer.domElement.addEventListener('mousemove', handleMouseMove);
-      css2DRenderer.domElement.addEventListener('mouseup', handleMouseUp);
 
       // --- Animation Loop ---
       const clock = new THREE.Clock();
-      
-      // Check prefers-reduced-motion
       const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
       const animate = () => {
         if (isDisposed) return;
         animationFrameId = requestAnimationFrame(animate);
-
         const time = clock.getElapsedTime();
 
         if (!prefersReducedMotion) {
-          // Independent Rotations
           const rotSpeed = isHovering && !isDragging ? 0.0018 * 0.4 : 0.0018;
-          
           if (!isDragging) {
             targetRotation.y += rotSpeed;
-            // slowly return X to 0 if not dragging
             targetRotation.x += (0 - targetRotation.x) * 0.05;
           }
-
-          // Smoothly lerp to target
           earthGroup.rotation.y += (targetRotation.y - earthGroup.rotation.y) * 0.1;
           earthGroup.rotation.x += (targetRotation.x - earthGroup.rotation.x) * 0.1;
 
-          cloudsMesh.rotation.y += 0.0003;
-
-          // Update Satellites
           satelliteData.forEach(data => {
             const t = time * data.speed + data.offset;
             const x = Math.cos(t) * 1.6;
             const y = Math.sin(t) * 1.6;
-            
             data.satellite.position.set(x, y, 0);
-
-            // Update trail
             data.trailPoints.pop();
             data.trailPoints.unshift(new THREE.Vector3(x, y, 0));
             data.trailGeo.setFromPoints(data.trailPoints);
           });
-
-          // Bob labels
-          labels.forEach(({ div }, i) => {
-            const offset = Math.sin(time * 2 + i) * 3;
-            div.style.transform = `translateY(${offset}px)`;
-          });
         } else {
-          // If reduced motion, just set rotation to a good viewing angle
           earthGroup.rotation.y = targetRotation.y;
           earthGroup.rotation.x = targetRotation.x;
         }
@@ -344,50 +288,78 @@ export default function EarthGlobe() {
 
       animate();
 
-      // Clean up event listeners on unmount (closure scope)
       disposables.cleanupEvents = () => {
         renderer.domElement.removeEventListener('mousedown', handleMouseDown);
         renderer.domElement.removeEventListener('mousemove', handleMouseMove);
         renderer.domElement.removeEventListener('mouseup', handleMouseUp);
         renderer.domElement.removeEventListener('mouseenter', handleMouseEnter);
         renderer.domElement.removeEventListener('mouseleave', handleMouseLeave);
-        css2DRenderer.domElement.removeEventListener('mousedown', handleMouseDown);
-        css2DRenderer.domElement.removeEventListener('mousemove', handleMouseMove);
-        css2DRenderer.domElement.removeEventListener('mouseup', handleMouseUp);
       };
+    }).catch(err => {
+      console.error('Error loading 3D Earth dependencies:', err);
+      if (!isDisposed) {
+        setHasError(true);
+        setLoading(false);
+      }
     });
 
     return () => {
       isDisposed = true;
       cancelAnimationFrame(animationFrameId);
-      
+      window.removeEventListener('resize', handleResize);
       if (disposables.cleanupEvents) disposables.cleanupEvents();
-      
       disposables.geometries.forEach(g => g.dispose());
       disposables.materials.forEach(m => m.dispose());
       disposables.textures.forEach(t => t.dispose());
-      
       renderer.dispose();
     };
   }, []);
 
   return (
-    <div style={{ position: 'relative', width: 420, height: 420, margin: '40px auto 60px' }}>
-      {loading && (
+    <div style={{
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      width: '100vw',
+      height: '100vh',
+      overflow: 'hidden',
+      pointerEvents: 'none'
+    }}>
+      {hasError ? (
         <div style={{
-          position: 'absolute', inset: 0,
-          display: 'flex', alignItems: 'center', justifyContent: 'center'
+          position: 'absolute', inset: '40px',
+          borderRadius: '50%',
+          background: 'radial-gradient(circle at 30% 30%, #00F5FF 0%, #020817 80%)',
+          boxShadow: 'inset -20px -20px 40px rgba(0,0,0,0.8), 0 0 40px rgba(0, 245, 255, 0.4)'
         }}>
           <div style={{
-            width: 40, height: 40,
-            borderRadius: '50%',
-            background: 'rgba(0, 245, 255, 0.5)',
-            boxShadow: '0 0 20px #00F5FF',
-            animation: 'pulse-sphere 1.5s infinite'
+            position: 'absolute', inset: '-100px',
+            background: 'repeating-radial-gradient(rgba(0, 245, 255, 0.1) 0, rgba(0, 245, 255, 0.2) 20px, transparent 20px, transparent 40px)',
+            animation: 'earthRotate 20s linear infinite',
+            opacity: 0.5,
+            borderRadius: '50%'
           }} />
         </div>
+      ) : (
+        <>
+          {loading && (
+            <div style={{
+              position: 'absolute', inset: 0,
+              display: 'flex', alignItems: 'center', justifyContent: 'center'
+            }}>
+              <div style={{
+                width: 40, height: 40,
+                borderRadius: '50%',
+                background: 'rgba(0, 245, 255, 0.5)',
+                boxShadow: '0 0 20px #00F5FF',
+                animation: 'pulse-sphere 1.5s infinite'
+              }} />
+            </div>
+          )}
+          <div ref={mountRef} style={{ width: '100%', height: '100%', position: 'relative', pointerEvents: 'auto' }} />
+        </>
       )}
-      <div ref={mountRef} style={{ width: '100%', height: '100%', position: 'relative' }} />
     </div>
   );
 }

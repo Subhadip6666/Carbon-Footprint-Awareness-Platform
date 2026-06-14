@@ -1,4 +1,5 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef, useEffect } from 'react';
+import { useScrollReveal } from '../hooks/useScrollReveal';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   calculateFootprint,
@@ -26,6 +27,8 @@ export default function Dashboard({
   const [showLogger, setShowLogger] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
+  const dashRef = useRef(null);
+  useScrollReveal(dashRef);
 
   // Calculate footprint
   const footprint = useMemo(
@@ -64,7 +67,7 @@ export default function Dashboard({
   }), [footprint, profile, activities]);
 
   return (
-    <div className="dashboard" id="main-content" tabIndex="-1">
+    <div className="dashboard" id="main-content" tabIndex="-1" ref={dashRef}>
       <StarField count={100} />
       <div className="container" style={{ position: 'relative', zIndex: 1 }}>
         {/* Header */}
@@ -87,7 +90,7 @@ export default function Dashboard({
 
         {/* Hero metric */}
         <motion.div
-          className="hero-metric"
+          className="hero-metric anim-scaleIn"
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.6, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
@@ -141,7 +144,7 @@ export default function Dashboard({
         <div className="dashboard-grid">
           {/* Category breakdown */}
           <motion.div
-            className="glass-card dashboard-panel"
+            className="glass-card glass-card-lift dashboard-panel anim-slideRight delay-100"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.3 }}
@@ -158,7 +161,7 @@ export default function Dashboard({
 
           {/* Weekly trend */}
           <motion.div
-            className="glass-card dashboard-panel"
+            className="glass-card glass-card-lift dashboard-panel anim-slideLeft delay-200"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.4 }}
@@ -177,7 +180,7 @@ export default function Dashboard({
         <div className="dashboard-grid">
           {/* Recommendations */}
           <motion.div
-            className="glass-card dashboard-panel"
+            className="glass-card glass-card-lift dashboard-panel anim-fadeUp delay-300"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.5 }}
@@ -199,7 +202,7 @@ export default function Dashboard({
 
           {/* Recent activities */}
           <motion.div
-            className="glass-card dashboard-panel"
+            className="glass-card glass-card-lift dashboard-panel anim-fadeUp delay-400"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.6 }}

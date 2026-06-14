@@ -105,6 +105,8 @@ export default function Onboarding({ onComplete }) {
   return (
     <div className="onboarding-container">
       <div className="onboarding-bg" />
+      {/* Electverse-style shimmer layer */}
+      <div className="shimmer-layer" style={{ opacity: 0.5 }} />
 
       <motion.div
         initial={{ opacity: 0, y: 30 }}
@@ -154,10 +156,10 @@ export default function Onboarding({ onComplete }) {
               <p className="onboarding-desc">{step.desc}</p>
 
               <div className="onboarding-options">
-                {step.options.map(opt => (
+                {step.options.map((opt, idx) => (
                   <button
                     key={opt.value}
-                    className={`onboarding-option ${currentAnswer === opt.value ? 'selected' : ''}`}
+                    className={`onboarding-option stagger-${idx + 1} ${currentAnswer === opt.value ? 'selected' : ''}`}
                     onClick={() => selectOption(opt.value)}
                   >
                     <span className="onboarding-option-icon">{opt.icon}</span>
