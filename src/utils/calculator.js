@@ -6,6 +6,8 @@
  * All emission values are in kg CO₂ equivalent per unit.
  */
 
+export const ROUNDING_FACTOR = 100;
+
 /**
  * Emission factors indexed by `{category}_{subtype}`.
  * Each entry contains regional values (kg CO₂e per unit), scope classification,
@@ -137,7 +139,7 @@ export function calculateActivityEmission(activity, userProfile) {
     co2e *= (TARIFF_MULTIPLIERS[tariff] || TARIFF_MULTIPLIERS.standard);
   }
 
-  return Math.round(co2e * 100) / 100;
+  return Math.round(co2e * ROUNDING_FACTOR) / ROUNDING_FACTOR;
 }
 
 /**
@@ -198,47 +200,33 @@ function normaliseSubtype(subtype) {
  * @returns {{total: number, breakdown: Object.<string, number>, perCapita: number, byScope: Object.<number, number>}}
  *   Aggregated footprint data with total, category breakdown, per-capita, and scope breakdown
  */
-export function calculateFootprint(activities, userProfile) {
-  const breakdown = {
-    transport: 0,
-    energy: 0,
-    food: 0,
-    shopping: 0,
-  };
+const roundToTwo = (value) => Math.round(value * ROUNDING_FACTOR) / ROUNDING_FACTOR;
 
+const aggregateActivities = (activities, userProfile) => {
+  const breakdown = { transport: 0, energy: 0, food: 0, shopping: 0 };
   const byScope = { 1: 0, 2: 0, 3: 0 };
-
+  
   activities.forEach(activity => {
     const co2e = calculateActivityEmission(activity, userProfile);
-    const category = activity.category;
-    if (breakdown[category] !== undefined) {
-      breakdown[category] += co2e;
-    }
-
+    if (breakdown[activity.category] !== undefined) breakdown[activity.category] += co2e;
+    
     const factor = getEmissionFactor(activity.category, activity.subtype, userProfile?.region || 'GLOBAL');
-    if (factor) {
-      byScope[factor.scope] = (byScope[factor.scope] || 0) + co2e;
-    }
+    if (factor) byScope[factor.scope] = (byScope[factor.scope] || 0) + co2e;
   });
+  
+  return { breakdown, byScope };
+};
 
-  // Round all values
-  Object.keys(breakdown).forEach(key => {
-    breakdown[key] = Math.round(breakdown[key] * 100) / 100;
-  });
-  Object.keys(byScope).forEach(key => {
-    byScope[key] = Math.round(byScope[key] * 100) / 100;
-  });
+export function calculateFootprint(activities, userProfile) {
+  const { breakdown, byScope } = aggregateActivities(activities, userProfile);
+
+  Object.keys(breakdown).forEach(key => breakdown[key] = roundToTwo(breakdown[key]));
+  Object.keys(byScope).forEach(key => byScope[key] = roundToTwo(byScope[key]));
 
   const total = Object.values(breakdown).reduce((sum, value) => sum + value, 0);
-  const householdSize = userProfile?.householdSize || 1;
-  const perCapita = Math.round((total / householdSize) * 100) / 100;
+  const perCapita = roundToTwo(total / (userProfile?.householdSize || 1));
 
-  return {
-    total: Math.round(total * 100) / 100,
-    breakdown,
-    perCapita,
-    byScope,
-  };
+  return { total: roundToTwo(total), breakdown, perCapita, byScope };
 }
 
 /**
@@ -302,7 +290,7 @@ export function getWeeklyTrend(activities, userProfile) {
     days.push({
       date: dateStr,
       label: date.toLocaleDateString('en', { weekday: 'short' }),
-      total: Math.round(dayTotal * 100) / 100,
+      total: Math.round(dayTotal * ROUNDING_FACTOR) / ROUNDING_FACTOR,
     });
   }
 

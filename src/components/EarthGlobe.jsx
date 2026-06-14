@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 
@@ -193,7 +193,7 @@ export default function EarthGlobe() {
       // --- Data Tag Overlays (CSS2D) ---
       const createLabel = (text, color, lat, lon) => {
         const div = document.createElement('div');
-        div.innerHTML = text;
+        div.textContent = text;
         div.style.background = 'rgba(2, 8, 23, 0.6)';
         div.style.border = `1px solid ${color}40`;
         div.style.color = color;

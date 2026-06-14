@@ -140,6 +140,7 @@ export default function ActivityLogger({ profile, onSave, onClose }) {
             </label>
             <input
               id="quantity"
+              aria-describedby={error ? "quantity-error" : undefined}
               type="number"
               className="form-input"
               placeholder={selectedSubtype ? `Enter ${getUnitLabel(selectedSubtype.unit)}...` : 'Select a type first'}
@@ -154,7 +155,7 @@ export default function ActivityLogger({ profile, onSave, onClose }) {
               disabled={!subtype}
             />
             {error && (
-              <div role="alert" aria-live="polite" style={{ color: '#ef4444', fontSize: '0.85rem', marginTop: '4px' }}>
+              <div id="quantity-error" role="alert" aria-live="polite" style={{ color: '#ef4444', fontSize: '0.85rem', marginTop: '4px' }}>
                 {error}
               </div>
             )}
