@@ -10,6 +10,178 @@ const TEXTURE_URLS = {
   clouds: 'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/planets/earth_clouds_1024.png'
 };
 
+// Magic Numbers Extracted to Constants
+const GLOBE_RADIUS = 1;
+const ATMOSPHERE_RADIUS = 1.15;
+const ATMOSPHERE_OPACITY = 0.08;
+const SPECULAR_COLOR = 0x4488aa;
+const ATMOSPHERE_COLOR = 0x00aaff;
+
+// Helper Functions
+function setupSceneAndRenderers(mountRef) {
+  const scene = new THREE.Scene();
+
+  const camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.1, 100);
+  camera.position.z = 2.8;
+
+  const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.domElement.setAttribute('aria-label', 'Interactive 3D Earth showing real-time carbon data');
+  renderer.domElement.style.outline = 'none';
+
+  const css2DRenderer = new CSS2DRenderer();
+  css2DRenderer.setSize(window.innerWidth, window.innerHeight);
+  css2DRenderer.domElement.style.position = 'absolute';
+  css2DRenderer.domElement.style.top = '0px';
+  css2DRenderer.domElement.style.pointerEvents = 'none';
+
+  mountRef.current.innerHTML = '';
+  mountRef.current.appendChild(renderer.domElement);
+  mountRef.current.appendChild(css2DRenderer.domElement);
+
+  return { scene, camera, renderer, css2DRenderer };
+}
+
+function setupLighting(scene) {
+  const ambientLight = new THREE.AmbientLight(0xffffff, 0.3);
+  scene.add(ambientLight);
+
+  const directionalLight = new THREE.DirectionalLight(0xffffff, 2.0);
+  directionalLight.position.set(5, 5, 5);
+  scene.add(directionalLight);
+}
+
+function createEarthMesh(surfaceMap, bumpMap, specularMap, addDisposable) {
+  const sphereGeo = new THREE.SphereGeometry(GLOBE_RADIUS, 64, 64);
+  addDisposable(sphereGeo);
+
+  const earthMat = new THREE.MeshPhongMaterial({
+    map: surfaceMap,
+    bumpMap: bumpMap,
+    bumpScale: 0.08,
+    specularMap: specularMap,
+    specular: new THREE.Color(SPECULAR_COLOR)
+  });
+  addDisposable(earthMat);
+  return new THREE.Mesh(sphereGeo, earthMat);
+}
+
+function createNightMesh(nightMap, addDisposable) {
+  const nightMat = new THREE.MeshBasicMaterial({
+    map: nightMap,
+    blending: THREE.AdditiveBlending,
+    transparent: true,
+    opacity: 0.8
+  });
+  addDisposable(nightMat);
+  const nightMesh = new THREE.Mesh(new THREE.SphereGeometry(GLOBE_RADIUS + 0.001, 64, 64), nightMat);
+  addDisposable(nightMesh.geometry);
+  return nightMesh;
+}
+
+function createAtmosphereMesh(addDisposable) {
+  const atmosMat = new THREE.MeshBasicMaterial({
+    color: ATMOSPHERE_COLOR,
+    transparent: true,
+    opacity: ATMOSPHERE_OPACITY,
+    side: THREE.BackSide
+  });
+  addDisposable(atmosMat);
+  const atmosMesh = new THREE.Mesh(new THREE.SphereGeometry(ATMOSPHERE_RADIUS, 64, 64), atmosMat);
+  addDisposable(atmosMesh.geometry);
+  return atmosMesh;
+}
+
+function createOrbitalRings(scene, addDisposable, satelliteData) {
+  const rings = [
+    { color: 0x00F5FF, rotX: Math.PI * 0.42, rotZ: 0 },
+    { color: 0x00FF88, rotX: Math.PI * 0.42, rotZ: Math.PI * 0.33 },
+    { color: 0x7C3AED, rotX: Math.PI * 0.42, rotZ: Math.PI * 0.66 }
+  ];
+
+  const torusGeo = new THREE.TorusGeometry(1.6, 0.004, 16, 100);
+  addDisposable(torusGeo);
+  
+  const satelliteGeo = new THREE.SphereGeometry(0.025, 16, 16);
+  addDisposable(satelliteGeo);
+
+  rings.forEach(ring => {
+    const ringGroup = new THREE.Group();
+    ringGroup.rotation.x = ring.rotX;
+    ringGroup.rotation.z = ring.rotZ;
+
+    const ringMat = new THREE.MeshBasicMaterial({ color: ring.color, transparent: true, opacity: 0.3 });
+    addDisposable(ringMat);
+    ringGroup.add(new THREE.Mesh(torusGeo, ringMat));
+
+    const lineMat = new THREE.LineBasicMaterial({ color: ring.color, transparent: true, opacity: 0.8 });
+    addDisposable(lineMat);
+    const edges = new THREE.EdgesGeometry(torusGeo);
+    addDisposable(edges);
+    ringGroup.add(new THREE.LineSegments(edges, lineMat));
+
+    const satMat = new THREE.MeshBasicMaterial({ color: ring.color });
+    addDisposable(satMat);
+    const satellite = new THREE.Mesh(satelliteGeo, satMat);
+    ringGroup.add(satellite);
+
+    const trailPoints = [];
+    for(let i=0; i<30; i++) trailPoints.push(new THREE.Vector3(1.6, 0, 0));
+    const trailGeo = new THREE.BufferGeometry().setFromPoints(trailPoints);
+    addDisposable(trailGeo);
+    const trailLine = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({
+      color: ring.color, transparent: true, opacity: 0.5
+    }));
+    addDisposable(trailLine.material);
+    ringGroup.add(trailLine);
+
+    scene.add(ringGroup);
+
+    satelliteData.push({
+      satellite, trailGeo, trailPoints,
+      offset: Math.random() * Math.PI * 2,
+      speed: 0.5 + Math.random() * 0.5
+    });
+  });
+}
+
+function createDataLabels(earthGroup) {
+  const createLabel = (text, color, lat, lon) => {
+    const div = document.createElement('div');
+    div.textContent = text;
+    div.style.background = 'rgba(2, 8, 23, 0.6)';
+    div.style.border = `1px solid ${color}40`;
+    div.style.color = color;
+    div.style.font = '11px "JetBrains Mono", monospace';
+    div.style.padding = '4px 12px';
+    div.style.borderRadius = '4px';
+    div.style.whiteSpace = 'nowrap';
+    div.style.backdropFilter = 'blur(4px)';
+
+    const label = new CSS2DObject(div);
+    const phi = (90 - lat) * (Math.PI / 180);
+    const theta = (lon + 180) * (Math.PI / 180);
+    const r = 1.05;
+
+    label.position.set(
+      -(r * Math.sin(phi) * Math.cos(theta)),
+      r * Math.cos(phi),
+      r * Math.sin(phi) * Math.sin(theta)
+    );
+
+    return { label, div };
+  };
+
+  const labels = [
+    createLabel('CO₂ 424ppm', '#00F5FF', 10, 70), // Mid-Right
+    createLabel('+2.1°C', '#fbbf24', 10, -70), // Mid-Left
+    createLabel('Global Risk: High', '#ef4444', 55, 0) // Upper-Center
+  ];
+
+  labels.forEach(({ label }) => earthGroup.add(label));
+}
+
 export default function EarthGlobe() {
   const mountRef = useRef(null);
   const [loading, setLoading] = useState(true);
@@ -21,28 +193,9 @@ export default function EarthGlobe() {
     let animationFrameId;
     let isDisposed = false;
 
-    // --- Scene Setup ---
-    const scene = new THREE.Scene();
+    const { scene, camera, renderer, css2DRenderer } = setupSceneAndRenderers(mountRef);
+    setupLighting(scene);
 
-    const camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.1, 100);
-    camera.position.z = 2.8;
-
-    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.domElement.setAttribute('aria-label', 'Interactive 3D Earth showing real-time carbon data');
-    renderer.domElement.style.outline = 'none';
-
-    const css2DRenderer = new CSS2DRenderer();
-    css2DRenderer.setSize(window.innerWidth, window.innerHeight);
-    css2DRenderer.domElement.style.position = 'absolute';
-    css2DRenderer.domElement.style.top = '0px';
-    css2DRenderer.domElement.style.pointerEvents = 'none';
-
-    mountRef.current.innerHTML = '';
-    mountRef.current.appendChild(renderer.domElement);
-    mountRef.current.appendChild(css2DRenderer.domElement);
-    
     const handleResize = () => {
       const w = window.innerWidth;
       const h = window.innerHeight;
@@ -52,14 +205,6 @@ export default function EarthGlobe() {
       css2DRenderer.setSize(w, h);
     };
     window.addEventListener('resize', handleResize);
-
-    // --- Lighting ---
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.3);
-    scene.add(ambientLight);
-
-    const directionalLight = new THREE.DirectionalLight(0xffffff, 2.0);
-    directionalLight.position.set(5, 5, 5); // Shifted up slightly to account for earth position
-    scene.add(directionalLight);
 
     const disposables = {
       geometries: [], materials: [], textures: []
@@ -97,133 +242,13 @@ export default function EarthGlobe() {
       const earthGroup = new THREE.Group();
       scene.add(earthGroup);
 
-      // --- Earth Sphere ---
-      const sphereGeo = new THREE.SphereGeometry(1, 64, 64);
-      addDisposable(sphereGeo);
-
-      const earthMat = new THREE.MeshPhongMaterial({
-        map: surfaceMap,
-        bumpMap: bumpMap,
-        bumpScale: 0.08,
-        specularMap: specularMap,
-        specular: new THREE.Color(0x4488aa)
-      });
-      addDisposable(earthMat);
-      const earthMesh = new THREE.Mesh(sphereGeo, earthMat);
-      earthGroup.add(earthMesh);
-
-      // --- Night Side ---
-      const nightMat = new THREE.MeshBasicMaterial({
-        map: nightMap,
-        blending: THREE.AdditiveBlending,
-        transparent: true,
-        opacity: 0.8
-      });
-      addDisposable(nightMat);
-      const nightMesh = new THREE.Mesh(new THREE.SphereGeometry(1.001, 64, 64), nightMat);
-      addDisposable(nightMesh.geometry);
-      earthGroup.add(nightMesh);
-
-      // --- Atmosphere Glow ---
-      const atmosMat = new THREE.MeshBasicMaterial({
-        color: 0x00aaff,
-        transparent: true,
-        opacity: 0.08,
-        side: THREE.BackSide
-      });
-      addDisposable(atmosMat);
-      const atmosMesh = new THREE.Mesh(new THREE.SphereGeometry(1.15, 64, 64), atmosMat);
-      addDisposable(atmosMesh.geometry);
-      earthGroup.add(atmosMesh);
-
-      // --- Orbital Rings & Satellites ---
-      const rings = [
-        { color: 0x00F5FF, rotX: Math.PI * 0.42, rotZ: 0 },
-        { color: 0x00FF88, rotX: Math.PI * 0.42, rotZ: Math.PI * 0.33 },
-        { color: 0x7C3AED, rotX: Math.PI * 0.42, rotZ: Math.PI * 0.66 }
-      ];
-
-      const torusGeo = new THREE.TorusGeometry(1.6, 0.004, 16, 100);
-      addDisposable(torusGeo);
-      
-      const satelliteGeo = new THREE.SphereGeometry(0.025, 16, 16);
-      addDisposable(satelliteGeo);
+      earthGroup.add(createEarthMesh(surfaceMap, bumpMap, specularMap, addDisposable));
+      earthGroup.add(createNightMesh(nightMap, addDisposable));
+      earthGroup.add(createAtmosphereMesh(addDisposable));
 
       const satelliteData = [];
-
-      rings.forEach(ring => {
-        const ringGroup = new THREE.Group();
-        ringGroup.rotation.x = ring.rotX;
-        ringGroup.rotation.z = ring.rotZ;
-
-        const ringMat = new THREE.MeshBasicMaterial({ color: ring.color, transparent: true, opacity: 0.3 });
-        addDisposable(ringMat);
-        ringGroup.add(new THREE.Mesh(torusGeo, ringMat));
-
-        const lineMat = new THREE.LineBasicMaterial({ color: ring.color, transparent: true, opacity: 0.8 });
-        addDisposable(lineMat);
-        const edges = new THREE.EdgesGeometry(torusGeo);
-        addDisposable(edges);
-        ringGroup.add(new THREE.LineSegments(edges, lineMat));
-
-        const satMat = new THREE.MeshBasicMaterial({ color: ring.color });
-        addDisposable(satMat);
-        const satellite = new THREE.Mesh(satelliteGeo, satMat);
-        ringGroup.add(satellite);
-
-        const trailPoints = [];
-        for(let i=0; i<30; i++) trailPoints.push(new THREE.Vector3(1.6, 0, 0));
-        const trailGeo = new THREE.BufferGeometry().setFromPoints(trailPoints);
-        addDisposable(trailGeo);
-        const trailLine = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({
-          color: ring.color, transparent: true, opacity: 0.5
-        }));
-        addDisposable(trailLine.material);
-        ringGroup.add(trailLine);
-
-        scene.add(ringGroup);
-
-        satelliteData.push({
-          satellite, trailGeo, trailPoints,
-          offset: Math.random() * Math.PI * 2,
-          speed: 0.5 + Math.random() * 0.5
-        });
-      });
-
-      // --- Data Tag Overlays (CSS2D) ---
-      const createLabel = (text, color, lat, lon) => {
-        const div = document.createElement('div');
-        div.textContent = text;
-        div.style.background = 'rgba(2, 8, 23, 0.6)';
-        div.style.border = `1px solid ${color}40`;
-        div.style.color = color;
-        div.style.font = '11px "JetBrains Mono", monospace';
-        div.style.padding = '4px 12px';
-        div.style.borderRadius = '4px';
-        div.style.whiteSpace = 'nowrap';
-        div.style.backdropFilter = 'blur(4px)';
-
-        const label = new CSS2DObject(div);
-        const phi = (90 - lat) * (Math.PI / 180);
-        const theta = (lon + 180) * (Math.PI / 180);
-        const r = 1.05;
-
-        label.position.set(
-          -(r * Math.sin(phi) * Math.cos(theta)),
-          r * Math.cos(phi),
-          r * Math.sin(phi) * Math.sin(theta)
-        );
-
-        return { label, div };
-      };
-
-      const labels = [
-        createLabel('CO₂ 424ppm', '#00F5FF', 10, 70), // Mid-Right
-        createLabel('+2.1°C', '#fbbf24', 10, -70), // Mid-Left
-        createLabel('Global Risk: High', '#ef4444', 55, 0) // Upper-Center
-      ];
-
-      labels.forEach(({ label }) => earthGroup.add(label));
+      createOrbitalRings(scene, addDisposable, satelliteData);
+      createDataLabels(earthGroup);
 
       // --- Interaction ---
       let isDragging = false;
@@ -363,3 +388,4 @@ export default function EarthGlobe() {
     </div>
   );
 }
+

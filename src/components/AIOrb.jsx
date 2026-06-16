@@ -2,6 +2,18 @@ import { useState, useRef, useEffect } from 'react';
 import PropTypes from 'prop-types';
 import { motion, AnimatePresence } from 'framer-motion';
 
+function escapeHTML(str) {
+  return str.replace(/[&<>'"]/g, 
+    tag => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      "'": '&#39;',
+      '"': '&quot;'
+    }[tag] || tag)
+  );
+}
+
 export default function AIOrb({ footprintContext }) {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState([
@@ -24,7 +36,10 @@ export default function AIOrb({ footprintContext }) {
     const text = input.trim();
     if (!text || loading) return;
 
-    const userMsg = { role: 'user', content: text };
+    // Sanitize user input to prevent XSS
+    const sanitizedText = escapeHTML(text);
+
+    const userMsg = { role: 'user', content: sanitizedText };
     const updatedMessages = [...messages, userMsg];
     setMessages(updatedMessages);
     setInput('');

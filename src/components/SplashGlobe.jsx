@@ -15,6 +15,114 @@ const TEXTURE_URLS = {
   clouds: 'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/planets/earth_clouds_1024.png',
 };
 
+// Magic Numbers Extracted to Constants
+const EARTH_TILT_RAD = 23.5 * Math.PI / 180;
+const GLOBE_RADIUS = 1;
+const CLOUD_RADIUS = 1.006;
+const NIGHT_RADIUS = 1.002;
+const ATMOS_RADIUS = 1.15;
+const RIM_RADIUS = 1.03;
+const AMBIENT_LIGHT_COLOR = 0x223344;
+const SUN_LIGHT_COLOR = 0xffeedd;
+const SPECULAR_COLOR = 0x334455;
+const ATMOS_GLOW_COLOR = 0x4488ff;
+const RIM_GLOW_COLOR = 0x66aaff;
+const CAM_POS_Y = -0.4;
+const CAM_POS_Z = 5.2;
+
+// Helper Functions
+function setupSceneAndRenderer(mountRef) {
+  const scene = new THREE.Scene();
+
+  const camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.1, 100);
+  camera.position.set(0, CAM_POS_Y, CAM_POS_Z);
+
+  const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.domElement.style.outline = 'none';
+
+  mountRef.current.innerHTML = '';
+  mountRef.current.appendChild(renderer.domElement);
+
+  return { scene, camera, renderer };
+}
+
+function setupLighting(scene) {
+  scene.add(new THREE.AmbientLight(AMBIENT_LIGHT_COLOR, 0.2));
+  const sun = new THREE.DirectionalLight(SUN_LIGHT_COLOR, 2.0);
+  sun.position.set(5, 3, 5);
+  scene.add(sun);
+}
+
+function createEarthMesh(surfaceMap, bumpMap, specularMap, track) {
+  const geo = new THREE.SphereGeometry(GLOBE_RADIUS, 64, 64);
+  track(geo);
+  const mat = new THREE.MeshPhongMaterial({
+    map: surfaceMap,
+    bumpMap: bumpMap,
+    bumpScale: 0.015,
+    specularMap: specularMap,
+    specular: new THREE.Color(SPECULAR_COLOR),
+    shininess: 25,
+  });
+  track(mat);
+  return new THREE.Mesh(geo, mat);
+}
+
+function createCloudMesh(cloudsMap, track) {
+  const cloudGeo = new THREE.SphereGeometry(CLOUD_RADIUS, 64, 64);
+  track(cloudGeo);
+  const cloudMat = new THREE.MeshPhongMaterial({
+    map: cloudsMap,
+    transparent: true,
+    opacity: 0.4,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  track(cloudMat);
+  return new THREE.Mesh(cloudGeo, cloudMat);
+}
+
+function createNightMesh(nightMap, track) {
+  const nightGeo = new THREE.SphereGeometry(NIGHT_RADIUS, 64, 64);
+  track(nightGeo);
+  const nightMat = new THREE.MeshBasicMaterial({
+    map: nightMap,
+    blending: THREE.AdditiveBlending,
+    transparent: true,
+    opacity: 0.6,
+  });
+  track(nightMat);
+  return new THREE.Mesh(nightGeo, nightMat);
+}
+
+function createAtmosphereMesh(track) {
+  const atmosGeo = new THREE.SphereGeometry(ATMOS_RADIUS, 64, 64);
+  track(atmosGeo);
+  const atmosMat = new THREE.MeshBasicMaterial({
+    color: ATMOS_GLOW_COLOR,
+    transparent: true,
+    opacity: 0.04,
+    side: THREE.BackSide,
+  });
+  track(atmosMat);
+  return new THREE.Mesh(atmosGeo, atmosMat);
+}
+
+function createRimMesh(track) {
+  const rimGeo = new THREE.SphereGeometry(RIM_RADIUS, 64, 64);
+  track(rimGeo);
+  const rimMat = new THREE.MeshBasicMaterial({
+    color: RIM_GLOW_COLOR,
+    transparent: true,
+    opacity: 0.03,
+    side: THREE.BackSide,
+  });
+  track(rimMat);
+  return new THREE.Mesh(rimGeo, rimMat);
+}
+
 export default function SplashGlobe() {
   const mountRef = useRef(null);
   const [loading, setLoading] = useState(true);
@@ -26,20 +134,8 @@ export default function SplashGlobe() {
     let animationFrameId;
     let isDisposed = false;
 
-    const scene = new THREE.Scene();
-
-    // Camera positioned to frame the globe in the upper-center
-    const camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.1, 100);
-    // Lowering the camera (negative Y) pushes the globe HIGHER on the screen
-    camera.position.set(0, -0.4, 5.2);
-
-    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.domElement.style.outline = 'none';
-
-    mountRef.current.innerHTML = '';
-    mountRef.current.appendChild(renderer.domElement);
+    const { scene, camera, renderer } = setupSceneAndRenderer(mountRef);
+    setupLighting(scene);
 
     const handleResize = () => {
       const w = window.innerWidth;
@@ -49,12 +145,6 @@ export default function SplashGlobe() {
       renderer.setSize(w, h);
     };
     window.addEventListener('resize', handleResize);
-
-    // Realistic Lighting — soft ambient + directional sun
-    scene.add(new THREE.AmbientLight(0x223344, 0.2));
-    const sun = new THREE.DirectionalLight(0xffeedd, 2.0); // Brighter sun for realistic contrast
-    sun.position.set(5, 3, 5);
-    scene.add(sun);
 
     const disposables = { geometries: [], materials: [], textures: [] };
     const track = (obj) => {
@@ -80,73 +170,15 @@ export default function SplashGlobe() {
       setLoading(false);
 
       const earthGroup = new THREE.Group();
-      // Realistic Earth tilt
-      earthGroup.rotation.z = 23.5 * Math.PI / 180;
+      earthGroup.rotation.z = EARTH_TILT_RAD;
       scene.add(earthGroup);
 
-      // --- Main Earth Solid ---
-      const geo = new THREE.SphereGeometry(1, 64, 64);
-      track(geo);
-      const mat = new THREE.MeshPhongMaterial({
-        map: surfaceMap,
-        bumpMap: bumpMap,
-        bumpScale: 0.015, // Subtle raised landmasses
-        specularMap: specularMap,
-        specular: new THREE.Color(0x334455), // Ocean reflections
-        shininess: 25,
-      });
-      track(mat);
-      earthGroup.add(new THREE.Mesh(geo, mat));
-
-      // --- Cloud Layer (Separate floating layer for depth) ---
-      const cloudGeo = new THREE.SphereGeometry(1.006, 64, 64);
-      track(cloudGeo);
-      const cloudMat = new THREE.MeshPhongMaterial({
-        map: cloudsMap,
-        transparent: true,
-        opacity: 0.4,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      });
-      track(cloudMat);
-      const cloudMesh = new THREE.Mesh(cloudGeo, cloudMat);
+      earthGroup.add(createEarthMesh(surfaceMap, bumpMap, specularMap, track));
+      const cloudMesh = createCloudMesh(cloudsMap, track);
       earthGroup.add(cloudMesh);
-
-      // --- Night Lights Layer ---
-      const nightGeo = new THREE.SphereGeometry(1.002, 64, 64);
-      track(nightGeo);
-      const nightMat = new THREE.MeshBasicMaterial({
-        map: nightMap,
-        blending: THREE.AdditiveBlending,
-        transparent: true,
-        opacity: 0.6,
-      });
-      track(nightMat);
-      earthGroup.add(new THREE.Mesh(nightGeo, nightMat));
-
-      // --- Outer Atmosphere glow ---
-      const atmosGeo = new THREE.SphereGeometry(1.15, 64, 64);
-      track(atmosGeo);
-      const atmosMat = new THREE.MeshBasicMaterial({
-        color: 0x4488ff,
-        transparent: true,
-        opacity: 0.04,
-        side: THREE.BackSide,
-      });
-      track(atmosMat);
-      earthGroup.add(new THREE.Mesh(atmosGeo, atmosMat));
-
-      // --- Thin Edge Rim glow ---
-      const rimGeo = new THREE.SphereGeometry(1.03, 64, 64);
-      track(rimGeo);
-      const rimMat = new THREE.MeshBasicMaterial({
-        color: 0x66aaff,
-        transparent: true,
-        opacity: 0.03,
-        side: THREE.BackSide,
-      });
-      track(rimMat);
-      earthGroup.add(new THREE.Mesh(rimGeo, rimMat));
+      earthGroup.add(createNightMesh(nightMap, track));
+      earthGroup.add(createAtmosphereMesh(track));
+      earthGroup.add(createRimMesh(track));
 
       // --- Interaction ---
       let isDragging = false;
@@ -192,7 +224,6 @@ export default function SplashGlobe() {
           earthGroup.rotation.y += (targetRot.y - earthGroup.rotation.y) * 0.08;
           earthGroup.rotation.x += (targetRot.x - earthGroup.rotation.x) * 0.08;
           
-          // Make clouds slowly rotate independently over the surface
           cloudMesh.rotation.y += 0.0002;
         }
 

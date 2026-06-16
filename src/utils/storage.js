@@ -28,21 +28,20 @@ const STORAGE_KEYS = {
 function safeGet(key, fallback) {
   try {
     const raw = localStorage.getItem(key);
-    if (raw === null || raw === undefined) return fallback;
+    if (!raw) return fallback;
     
+    // Attempt to parse JSON. If it's malformed, the catch block will handle it.
     const parsed = JSON.parse(raw);
     
-    // Type validation
+    // Ensure the structure matches the fallback (e.g., both are arrays or both are objects)
+    // if a fallback was provided.
     if (fallback !== null && fallback !== undefined) {
-      const fallbackType = Array.isArray(fallback) ? 'array' : typeof fallback;
-      const parsedType = Array.isArray(parsed) ? 'array' : typeof parsed;
-      if (parsedType !== fallbackType) {
-        return fallback;
-      }
+      if (Array.isArray(fallback) && !Array.isArray(parsed)) return fallback;
+      if (typeof fallback === 'object' && !Array.isArray(fallback) && typeof parsed !== 'object') return fallback;
     }
+    
     return parsed;
   } catch (error) {
-    console.warn(`Error parsing localStorage key "${key}":`, error);
     return fallback;
   }
 }

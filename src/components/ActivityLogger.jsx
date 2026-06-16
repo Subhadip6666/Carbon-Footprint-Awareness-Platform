@@ -9,6 +9,12 @@ import {
 } from '../utils/calculator';
 
 const CATEGORIES = ['transport', 'energy', 'food'];
+const MAX_QUANTITY_LIMIT = 100000;
+
+function sanitizeInput(str) {
+  if (!str) return '';
+  return str.replace(/[<>"']/g, ''); // Basic strip
+}
 
 export default function ActivityLogger({ profile, onSave, onClose }) {
   const [category, setCategory] = useState('transport');
@@ -32,7 +38,7 @@ export default function ActivityLogger({ profile, onSave, onClose }) {
   }
 
   function handleCategoryChange(cat) {
-    setCategory(cat);
+    setCategory(sanitizeInput(cat));
     setSubtype('');
     setQuantity('');
   }
@@ -51,19 +57,19 @@ export default function ActivityLogger({ profile, onSave, onClose }) {
       setError('Please enter a valid positive number.');
       return;
     }
-    if (numQuantity > 100000) {
-      setError('Quantity exceeds maximum allowed limit (100,000).');
+    if (numQuantity > MAX_QUANTITY_LIMIT) {
+      setError(`Quantity exceeds maximum allowed limit (${MAX_QUANTITY_LIMIT.toLocaleString()}).`);
       return;
     }
 
     onSave({
-      category,
-      subtype,
-      quantity: Number(quantity),
-      unit: selectedSubtype?.unit || '',
-      activityDate,
+      category: sanitizeInput(category),
+      subtype: sanitizeInput(subtype),
+      quantity: numQuantity,
+      unit: sanitizeInput(selectedSubtype?.unit || ''),
+      activityDate: sanitizeInput(activityDate),
       co2eKg: preview,
-      label: selectedSubtype?.label || subtype,
+      label: sanitizeInput(selectedSubtype?.label || subtype),
     });
 
     // Reset form
