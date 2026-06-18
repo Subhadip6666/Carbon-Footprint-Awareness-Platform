@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import PropTypes from 'prop-types';
 import * as THREE from 'three';
 
 /**
@@ -238,8 +239,7 @@ export default function SplashGlobe() {
         el.removeEventListener('mouseenter', onEnter);
         el.removeEventListener('mouseleave', onLeave);
       };
-    }).catch((err) => {
-      console.error('SplashGlobe texture loading error:', err);
+    }).catch(() => {
       if (!isDisposed) { setHasError(true); setLoading(false); }
     });
 
@@ -302,3 +302,5 @@ export default function SplashGlobe() {
     </div>
   );
 }
+
+SplashGlobe.propTypes = {};

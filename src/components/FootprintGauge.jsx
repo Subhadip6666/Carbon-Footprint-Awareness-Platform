@@ -3,9 +3,12 @@ import PropTypes from 'prop-types';
 import { motion } from 'framer-motion';
 import CountUp from './CountUp';
 
+const GAUGE_RADIUS = 120;
+const GAUGE_STROKE_WIDTH = 16;
+
 export default function FootprintGauge({ totalFootprint, max = 5000 }) {
-  const radius = 120;
-  const strokeWidth = 16;
+  const radius = GAUGE_RADIUS;
+  const strokeWidth = GAUGE_STROKE_WIDTH;
   const normalizedRadius = radius - strokeWidth * 2;
   const circumference = normalizedRadius * 2 * Math.PI;
 

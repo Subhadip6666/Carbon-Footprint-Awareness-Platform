@@ -56,8 +56,8 @@ function safeGet(key, fallback) {
 function safeSet(key, value) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
-  } catch (error) {
-    console.warn('localStorage write failed:', error);
+  } catch {
+    // Silent fail — localStorage may be full or unavailable
   }
 }
 

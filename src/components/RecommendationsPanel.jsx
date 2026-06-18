@@ -20,36 +20,40 @@ function generateRecommendations(breakdown, profile, statuses) {
 
   const topCategory = sortedCategories.length > 0 ? sortedCategories[0] : null;
 
-  // Get relevant templates, prioritising highest-emission categories heavily
+  const DISMISS_WINDOW_DAYS = 90;
+
+  // Get relevant templates, prioritising highest emission saving value
   const scored = templates.map(t => {
     const status = statuses[t.id];
     // Skip dismissed recommendations (within 90 days)
     if (status?.status === 'dismissed') {
       const dismissedAt = new Date(status.timestamp);
       const daysSince = (Date.now() - dismissedAt.getTime()) / (1000 * 60 * 60 * 24);
-      if (daysSince < 90) return null;
+      if (daysSince < DISMISS_WINDOW_DAYS) return null;
     }
     // Skip adopted
     if (status?.status === 'adopted') return null;
 
-    const categoryRank = sortedCategories.indexOf(t.category);
-    // If it's the top category, make relevance drastically lower (better score)
-    let relevance = 10;
-    if (categoryRank === 0) relevance = 0;
-    else if (categoryRank > 0) relevance = categoryRank;
-
-    const savingScore = t.estimated_saving_kg_annual || 100;
+    // Estimate annual saving in kg CO₂e for consistent sorting
+    let estimatedSavingKg = 0;
+    if (t.estimated_saving_kg_annual) {
+      estimatedSavingKg = t.estimated_saving_kg_annual;
+    } else if (t.estimated_saving_pct && breakdown[t.category]) {
+      // Derive a kg estimate from percentage × category total (annualised)
+      estimatedSavingKg = t.estimated_saving_pct * breakdown[t.category] * 12;
+    }
 
     return {
       ...t,
-      score: relevance * 10000 - savingScore, // Heavily prioritize top categories
+      estimatedSavingKg,
       status: status?.status || 'pending',
     };
   }).filter(Boolean);
 
-  // Sort by score (lower = more relevant) and take top 5
-  scored.sort((a, b) => a.score - b.score);
-  return { recommendations: scored.slice(0, 5), topCategory };
+  // Sort by estimated saving (highest saving first)
+  scored.sort((a, b) => b.estimatedSavingKg - a.estimatedSavingKg);
+  const MAX_RECOMMENDATIONS = 5;
+  return { recommendations: scored.slice(0, MAX_RECOMMENDATIONS), topCategory };
 }
 
 const DIFFICULTY_LABELS = {

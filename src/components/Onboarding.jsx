@@ -51,14 +51,16 @@ const STEPS = [
   },
 ];
 
+const SLIDE_DISTANCE_PX = 200;
+
 const slideVariants = {
   enter: (direction) => ({
-    x: direction > 0 ? 200 : -200,
+    x: direction > 0 ? SLIDE_DISTANCE_PX : -SLIDE_DISTANCE_PX,
     opacity: 0,
   }),
   center: { x: 0, opacity: 1 },
   exit: (direction) => ({
-    x: direction > 0 ? -200 : 200,
+    x: direction > 0 ? -SLIDE_DISTANCE_PX : SLIDE_DISTANCE_PX,
     opacity: 0,
   }),
 };

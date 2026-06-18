@@ -81,9 +81,23 @@ function HeroMetric({ footprint, activityCount, topCategory }) {
       )}
 
       {topCategory && topCategory[1] > 0 && (
-        <div className="impact-alert" style={{ background: 'rgba(239, 68, 68, 0.1)', border: '1px solid #ef4444', padding: '12px', borderRadius: '8px', textAlign: 'center', marginTop: '16px' }}>
-          <span style={{ color: '#ef4444', fontWeight: 'bold' }}>⚠️ Your biggest impact area is {CATEGORY_META[topCategory[0]]?.label || topCategory[0]}</span>
-          <span style={{ color: 'var(--text-muted)', marginLeft: '8px' }}>({Math.round((topCategory[1] / footprint.total) * 100)}%)</span>
+        <div
+          className="biggest-impact-line"
+          style={{
+            textAlign: 'center',
+            marginTop: '16px',
+            fontSize: '1.1rem',
+            fontWeight: 700,
+            color: '#00F5FF',
+            textShadow: '0 0 12px rgba(0, 245, 255, 0.35)',
+            fontFamily: 'var(--font-display)',
+            letterSpacing: '0.02em',
+          }}
+        >
+          Your biggest impact: {CATEGORY_META[topCategory[0]]?.label || topCategory[0]}
+          <span style={{ color: 'var(--text-muted)', fontWeight: 400, fontSize: '0.85rem', marginLeft: '8px' }}>
+            ({Math.round((topCategory[1] / footprint.total) * 100)}% of total)
+          </span>
         </div>
       )}
     </motion.div>

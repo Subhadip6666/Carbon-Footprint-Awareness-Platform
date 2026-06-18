@@ -4,19 +4,22 @@ import { motion, AnimatePresence } from 'framer-motion';
 import StarField from './StarField';
 import SplashGlobe from './SplashGlobe';
 
+const SPLASH_READY_DELAY_MS = 600;
+const SPLASH_EXIT_DURATION_MS = 900;
+
 export default function SplashScreen({ onEnter }) {
   const [ready, setReady] = useState(false);
   const [exiting, setExiting] = useState(false);
 
   useEffect(() => {
-    const t = setTimeout(() => setReady(true), 600);
+    const t = setTimeout(() => setReady(true), SPLASH_READY_DELAY_MS);
     return () => clearTimeout(t);
   }, []);
 
   const handleEnter = () => {
     if (exiting) return;
     setExiting(true);
-    setTimeout(() => onEnter(), 900);
+    setTimeout(() => onEnter(), SPLASH_EXIT_DURATION_MS);
   };
 
   return (

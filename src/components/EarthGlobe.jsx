@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import PropTypes from 'prop-types';
 import * as THREE from 'three';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 
@@ -320,8 +321,7 @@ export default function EarthGlobe() {
         renderer.domElement.removeEventListener('mouseenter', handleMouseEnter);
         renderer.domElement.removeEventListener('mouseleave', handleMouseLeave);
       };
-    }).catch(err => {
-      console.error('Error loading 3D Earth dependencies:', err);
+    }).catch(() => {
       if (!isDisposed) {
         setHasError(true);
         setLoading(false);
@@ -389,3 +389,4 @@ export default function EarthGlobe() {
   );
 }
 
+EarthGlobe.propTypes = {};

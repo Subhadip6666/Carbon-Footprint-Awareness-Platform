@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import PropTypes from 'prop-types';
 import { motion, AnimatePresence } from 'framer-motion';
+import logger from '../utils/logger';
 
 function escapeHTML(str) {
   return str.replace(/[&<>'"]/g, 
@@ -46,19 +47,23 @@ export default function AIOrb({ footprintContext }) {
     setLoading(true);
 
     try {
-      // Calculate top category
+      // Calculate top category and value
       let topCategory = 'None';
+      let topCategoryValue = 0;
       if (footprintContext?.breakdown) {
-        topCategory = Object.entries(footprintContext.breakdown)
-          .sort((a, b) => b[1] - a[1])[0]?.[0] || 'None';
+        const sorted = Object.entries(footprintContext.breakdown)
+          .sort((a, b) => b[1] - a[1]);
+        topCategory = sorted[0]?.[0] || 'None';
+        topCategoryValue = sorted[0]?.[1] || 0;
       }
       const totalFootprint = footprintContext?.total || 0;
+      const userRegion = footprintContext?.region || 'Unknown';
 
       // Build context-enriched messages for the API
       const apiMessages = [
         {
           role: 'user',
-          content: `[CONTEXT] The user's current totalFootprint is ${totalFootprint} kg CO2e. Their topCategory of emissions is ${topCategory}. Full data: ${JSON.stringify(footprintContext || {})}`,
+          content: `[CONTEXT] You are CarbonIQ's AI assistant. The user's current carbon footprint is ${totalFootprint} kg CO₂e this month. Their highest emission category is ${topCategory} at ${topCategoryValue} kg CO₂e. Their region is ${userRegion}. Give specific, personalised advice based on these numbers.`,
         },
         ...updatedMessages.map(m => ({
           role: m.role,
@@ -79,7 +84,7 @@ export default function AIOrb({ footprintContext }) {
 
       setMessages(prev => [...prev, { role: 'assistant', content: aiText }]);
     } catch (err) {
-      console.error('AI chat error:', err);
+      logger.error('AI chat error:', err);
       setMessages(prev => [
         ...prev,
         {

@@ -14,6 +14,11 @@ const COLORS = {
   shopping: '#8b5cf6',
 };
 
+const CHART_HEIGHT = 220;
+const PIE_INNER_RADIUS = 55;
+const PIE_OUTER_RADIUS = 85;
+const PIE_PADDING_ANGLE = 3;
+
 function CustomTooltip({ active, payload }) {
   if (!active || !payload || !payload.length) return null;
   const data = payload[0];
@@ -75,15 +80,15 @@ export function BreakdownPieChart({ breakdown }) {
       animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
     >
-      <ResponsiveContainer width="100%" height={220}>
+      <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
         <PieChart>
           <Pie
             data={data}
             cx="50%"
             cy="50%"
-            innerRadius={55}
-            outerRadius={85}
-            paddingAngle={3}
+            innerRadius={PIE_INNER_RADIUS}
+            outerRadius={PIE_OUTER_RADIUS}
+            paddingAngle={PIE_PADDING_ANGLE}
             dataKey="value"
             strokeWidth={0}
           >
@@ -146,7 +151,7 @@ export function WeeklyTrendChart({ weeklyData }) {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
     >
-      <ResponsiveContainer width="100%" height={220}>
+      <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
         <AreaChart data={weeklyData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
           <defs>
             <linearGradient id="glowGradient" x1="0" y1="0" x2="0" y2="1">
